@@ -296,6 +296,10 @@ def main() -> None:
 
     # ---- Finding 5/6: multi-threaded throughput --------------------------
     for dataset in DATASETS:
+        # The pinned DyTIS supports parallel reads after serial construction.
+        add(cases, family="thp_multi", dataset=dataset, index="dytis", suite="10",
+            bulkload_size=FULL_SIZE, concurrency=16, roles=["full_build", "extended"],
+            purpose="Fig. 4: parallel DyTIS lookup after full construction")
         for index in CORE_MULTI + EXT_MULTI:
             tiers = ["core"] if index in CORE_MULTI else ["extended"]
             add(
@@ -681,7 +685,7 @@ def main() -> None:
         ),
     )
     payload = {
-        "generated_from": "origin/conf_rel result CSVs (paper runs)",
+        "generated_from": "origin/conf_rel result CSVs plus Fig. 4 DyTIS full builds",
         "dataset_size": FULL_SIZE,
         "baseline": {"sampling_method": "uniform", "bulkload_size": BASELINE_BULK, "insert_pattern": "shuffled"},
         "experiments": {name: spec["paper"] for name, spec in layout.EXPERIMENTS.items()},

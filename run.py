@@ -155,6 +155,7 @@ def main():
         help="cap on the number of loaded keys (-1 = load the whole dataset)",
     )
     
+    parser.add_argument("--strict", action="store_true", help="exit nonzero on benchmark failure")
     args = parser.parse_args()
 
     numactl_arg = ""
@@ -256,10 +257,14 @@ def main():
         if ret != 0:
             proc.terminate()
             print(f"Subprocess failed with error code {ret}. Failed command: {command}")
+            if args.strict:
+                sys.exit(1)
     except subprocess.TimeoutExpired:
         proc.send_signal(signal.SIGTERM)
         proc.terminate()  # 强制终止子进程
         print(f"Subprocess timeout, kill it. Failed command: {command}")
+        if args.strict:
+            sys.exit(124)
     except subprocess.CalledProcessError as e:
         proc.terminate()  # 终止子进程
         print(

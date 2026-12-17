@@ -82,7 +82,7 @@ function test_ro_thp_single_thread() {
 
 # multi thread test -> multi_thread_thp.csv
 function test_ro_thp_multi_thread() {
-  index_options=("btreeolc" "artolc" "alexolc" "sali" "finedex")
+  index_options=("btreeolc" "artolc" "alexolc" "sali" "finedex" "dytis")
   dataset_options=("linear" "covid" "fb-1" "osm")
   sampling_method_options=("full" "uniform" "segmented")
   bulkload_size_options=("0" "1000000" "2000000" "5000000" "10000000" "20000000" "50000000" "100000000" "200000000")
@@ -108,6 +108,11 @@ function test_ro_thp_multi_thread() {
 
               if [ "$bulkload_size" = "0" ] && [ "$sampling_method" != "uniform" ]; then
                 # Skip bulkload size 0 with sampling_method_options other than uniform
+                continue
+              fi
+
+              # DyTIS has no concurrent writer in the pinned implementation.
+              if [ "$index" = dytis ] && [ "$sampling_method" != full ]; then
                 continue
               fi
 
