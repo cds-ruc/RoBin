@@ -252,6 +252,11 @@ def run_notebook(path: Path, workdir: Path, transform=None, stamp: str | None = 
             if literal:
                 names = re.findall(r"[\"']([^\"']+)[\"']", literal.group(2))
 
+                if path.name == "multi_thread.ipynb":
+                    measured = namespace["transformed_df"]
+                    keys = set(measured.loc[measured["thread_num"] == 16, "key_path"])
+                    names = [name for name in names if name in keys]
+
                 def works(subset: list[str]) -> bool:
                     trial = {key: value.copy() if isinstance(value, pd.DataFrame) else value
                              for key, value in namespace.items()}
