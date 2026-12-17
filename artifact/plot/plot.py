@@ -197,7 +197,7 @@ def restrict_to_present(source: str, present: set[str]) -> str:
         source = re.sub(r"\n    # dytis oom.*?(?=\n# Create legend)", "", source, flags=re.S)
     reference = re.search(r'\n(\s*)baseline = df_dataset\[.*?read_throughput_bounds = df_dataset\.groupby\("index_type"\)\[\s*"(\w+)"\s*\]\.agg\(\["min", "max"\]\)',
                           source, flags=re.S)
-    if "read_optimal =" in source and reference:
+    if "read_optimal =" in source and reference and "read_optimal.itertuples()" not in source:
         pad, metric = reference.group(1), reference.group(2)
         source = source[:reference.end()] + "".join(f"\n{pad}{line}" for line in (
             "__ae_ref = __ae_complete(df_dataset)",
@@ -251,6 +251,11 @@ def run_notebook(path: Path, workdir: Path, transform=None, stamp: str | None = 
             literal = DATASETS_LITERAL.search(source) if probe_datasets and "savefig" in source else None
             if literal:
                 names = re.findall(r"[\"']([^\"']+)[\"']", literal.group(2))
+
+                if path.name == "multi_thread.ipynb":
+                    measured = namespace["transformed_df"]
+                    keys = set(measured.loc[measured["thread_num"] == 16, "key_path"])
+                    names = [name for name in names if name in keys]
 
                 def works(subset: list[str]) -> bool:
                     trial = {key: value.copy() if isinstance(value, pd.DataFrame) else value
@@ -345,6 +350,8 @@ def _run_result_notebooks(mode: str, stage: Path, destination: Path, notebooks: 
             coverage = f"{measured_total}/{released_total}"
             stamp = (f"reproduced: {measured_total} of {released_total} configurations "
                      f"of the paper figure (artifact/results)")
+            if name == "multi_thread.ipynb":
+                stamp = f"{measured_total} measured configurations; {released_total} in released CSV"
             transform = (lambda source, present=present: restrict_to_present(source, present))
             if measured_total == 0:
                 lines.append(f"| `{name}` | {coverage} | - | not run yet |")

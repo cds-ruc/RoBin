@@ -15,6 +15,10 @@ command after the clone runs from the repository root.
   runs. Nothing else in the checkout is a measurement; your runs fill
   `artifact/results/`.
 
+**New experiments.** After setup, try the [quick custom sweep](#custom-experiments)
+or [supplement Fig. 4 with DyTIS](experiments/fig04_tab2_multi_thread/README.md#dytis-lookup).
+Both workflows preserve existing results.
+
 ## Docker (Linux x86-64)
 
 The image includes a release benchmark, all index sources, the compiler and
@@ -166,6 +170,41 @@ matched all five checksums, and one full-scale case (`fig03_tab1_single_thread`,
 ALEX on covid, bound to NUMA node 0) completed. The dataset download and the
 paper-scale experiments were not run in this check.
 
+
+## Custom experiments
+
+Run from the repository root after building the release binary and fetching
+the datasets. For Docker, use the subset command above with the same mounts
+and replace everything after `robin:reproduce` with one command below.
+Rebuild the local image from this revision if it predates these scripts.
+
+```bash
+# Quick example: ALEX and LIPP, first 2M Linear keys, 1M initially loaded.
+bash artifact/run_custom.sh
+
+# Compare eight combinations without editing source files.
+bash artifact/run_custom.sh --indexes alex lipp --datasets linear \
+  --sampling uniform segmented --insert sorted shuffled --repeat 2
+
+# Preview a full-size SALI sweep. Remove --dry-run to measure it.
+bash artifact/run_custom.sh --indexes sali --datasets osm --threads 4 8 16 \
+  --dataset-size 200000000 --bulkload-sizes 10000000 100000000 --dry-run
+```
+
+The default uses one thread, uniform sampling and shuffled inserts. The quick
+example tests the workflow only. Smaller inputs change tree shape and cannot
+validate full-scale claims. Use `--help` for all choices. Each list contributes
+one dimension of the Cartesian product. A full build has no insert phase and
+zero initial keys need no sampling, so redundant variants are skipped.
+Choose a concurrent index for multiple threads. Set `numanode` as for the
+standard experiments.
+
+Each invocation writes a new `artifact/results/custom-*/` directory with
+`config.json`, raw CSVs and logs by zero-based configuration and repetition,
+and `summary.csv` with successful lookup counts, mean Mops/s, sample standard
+deviation (when available) and per-attempt status. A failed or missing lookup
+returns a nonzero exit code after the remaining cases finish. The benchmark
+timeout is 1800 seconds per attempt.
 
 ## At a glance
 
