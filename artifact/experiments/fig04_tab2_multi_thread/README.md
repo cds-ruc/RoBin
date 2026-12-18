@@ -59,3 +59,8 @@ Only completed lookup points are added. The original results, failure logs,
 and paper reference data remain untouched. A full-build line uses the same
 index's measurement even if that index has no baseline. Shading requires a
 measured baseline.
+
+Only datasets selected for a new run need to be present. Successful lookups
+accumulate across invocations. When none of the requested datasets has a
+successful lookup, the command exits nonzero even if another dataset was
+previously measured. A partial run names missing datasets on stderr.

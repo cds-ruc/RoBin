@@ -52,19 +52,25 @@ def cases(a):
             yield index, dataset, threads, bulk, sampling, insert
 
 
-def measure(command, path):
+def measure(command, path, size, bulk):
     with path.with_suffix(".log").open("w") as log:
         print(shlex.join(command), file=log, flush=True)
         result = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT)
     if result.returncode:
         return "timeout" if result.returncode == 124 else "failed", None
-    if path.exists():
-        with path.open() as data:
-            for row in csv.DictReader(data):
+    try:
+        with path.open(newline="") as data:
+            for row in csv.DictReader(data, strict=True):
                 if float(row["read_ratio"]) == 1:
+                    if (int(row["table_size"]), int(row["init_table_size"])) != (size, bulk):
+                        return "size mismatch", None
                     rate = float(row["throughput"]) / 1e6
                     if math.isfinite(rate) and rate > 0:
                         return "ok", rate
+    except FileNotFoundError:
+        return "missing lookup", None
+    except (csv.Error, KeyError, TypeError, ValueError):
+        return "invalid CSV", None
     return "missing lookup", None
 
 
@@ -94,7 +100,7 @@ def main():
             if a.dry_run:
                 print(shlex.join(cmd))
                 continue
-            status, rate = measure(cmd, path)
+            status, rate = measure(cmd, path, a.dataset_size, bulk)
             print(n, rep, case, status, rate, flush=True)
             statuses.append(status)
             if rate is None:
