@@ -204,7 +204,9 @@ Each invocation writes a new `artifact/results/custom-*/` directory with
 and `summary.csv` with successful lookup counts, mean Mops/s, sample standard
 deviation (when available) and per-attempt status. A failed or missing lookup
 returns a nonzero exit code after the remaining cases finish. The benchmark
-timeout is 1800 seconds per attempt.
+timeout is 1800 seconds per attempt. Malformed lookup records and measurements
+whose actual table or initial size differs from the request are marked as
+failures and excluded from the mean. Check the raw CSV for actual sizes.
 
 ## At a glance
 

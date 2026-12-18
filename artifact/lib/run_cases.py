@@ -302,8 +302,10 @@ def main() -> None:
         return
     if not BINARY.exists():
         sys.exit(f"{BINARY} not found; build first: bash build.sh release")
-    if not (layout.ROOT / "datasets" / "linear").exists():
-        sys.exit("datasets not found; run: bash artifact/data/fetch.sh")
+    missing = sorted({case["dataset"] for case in todo
+                      if not (layout.ROOT / "datasets" / case["dataset"]).is_file()})
+    if missing:
+        sys.exit(f"missing datasets: {', '.join(missing)}; run: bash artifact/data/fetch.sh")
 
     LOGS.mkdir(parents=True, exist_ok=True)
     remaining = args.repeat * sum(map(estimate_seconds, todo))
